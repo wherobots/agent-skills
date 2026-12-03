@@ -9,7 +9,7 @@ Agent skills for the [Wherobots](https://wherobots.com) spatial analytics platfo
 | `wherobots-usage` | Decision matrix for choosing between MCP, CLI, SDK, and Dashboard; auth setup; scheduling guidance |
 | `wherobots-explore` | MCP workflow patterns for data discovery, schema exploration, and spatial query generation |
 | `wherobots-develop` | CLI discovery patterns, non-obvious flags, job submission workflow, cost hygiene, Python and TypeScript SDK usage |
-| `wherobots-open-data-catalog` | What's in `wherobots_open_data` (Overture, Foursquare, rasters): table selection, join keys, CRS, quirks, snapshots |
+| `wherobots-open-data-catalog` | What's in `wherobots_open_data` (Overture, rasters): table selection, join keys, CRS, quirks, snapshots |
 | `wherobots-spatial-sql-patterns` | WherobotsDB/Sedona Spatial SQL patterns and dialect gotchas: joins, KNN, CRS transforms, EXPLODE |
 | `wherobots-pipeline-designer` | Design/audit medallion (Bronze/Silver/Gold) geospatial pipelines over Iceberg/Havasu |
 | `wherobots-area-weighted-interpolation` | Areal interpolation / spatial enrichment between non-matching polygon layers (extensive vs intensive) |

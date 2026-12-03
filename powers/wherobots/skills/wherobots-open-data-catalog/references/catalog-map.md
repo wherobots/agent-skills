@@ -17,12 +17,11 @@
 
 ## 1. Database overview
 
-`wherobots_open_data` holds **7 databases / 30 tables**:
+`wherobots_open_data` holds **6 databases / 27 tables**:
 
 | Database | Tables | What it is |
 |---|---|---|
 | `overture_maps_foundation` | 17 | Overture Maps: places, buildings, transportation, divisions, addresses, base layers, geocoder |
-| `foursquare` | 3 | Foursquare Open Places (POIs), category taxonomy, and incremental deltas |
 | `copernicus_dem` | 1 | Copernicus GLO-30 (30m) global DEM as **raster** tiles |
 | `noaa` | 1 | NOAA storm warning polygons (VTEC) |
 | `partner_samples` | 1 | Regrid US parcel sample (rich attribute set) |
@@ -101,9 +100,6 @@ Two behaviors that produce wrong answers rather than errors — both hit while v
 
 | Table | Type | What to know |
 |---|---|---|
-| `foursquare.places` | Point, ~105M | Flat schema — no nested structs. **Geometry column is `geom`, not `geometry`.** Categories are parallel arrays `fsq_category_ids` / `fsq_category_labels`; `latitude`/`longitude` columns exist alongside `geom`. Choose this over `places_place` when you want flat columns; choose Overture when you want the hierarchy. |
-| `foursquare.categories` | 1,245 rows | Flattened 6-level taxonomy: `category_id`, `category_level`, plus `level1_..level6_category_id`/`_name`. Join `places.fsq_category_ids[] → categories.category_id`. |
-| `foursquare.deltas` | ~7.4M | `fsq_place_id`, `action`, `redirect` — incremental changes applied on top of a `places` snapshot. |
 | `copernicus_dem.glo_30m` | **raster** | Raster column is `rast`; `footprint` is its geometry, `x`/`y` are tile indices. Use `RS_*` functions on `rast`, never vector `ST_*`. |
 | `noaa.storm_warnings` | Polygon | VTEC warnings. **All column names are UPPERCASE** (`PHENOM`, `ISSUED`, `EXPIRED`, `WINDTAG`, …) — match case exactly. Timestamps are timestamptz. |
 | `partner_samples.regrid_parcels` | Polygon | 139-column US parcel schema. The clusters worth knowing: identity (`geoid`, `parcelnumb`), use/zoning (`usecode`/`usedesc`, `zoning`, `lbcs_*`), valuation (`landval`/`improvval`/`parval`, `saledate`, `saleprice`), and hazard/census joins (`census_*`, `fema_flood_zone*`). `describe_table` for the rest. |
@@ -177,8 +173,6 @@ VERSION AS OF '2026-05-20.0' LIMIT 10;
 
 - Overture tags are `YYYY-MM-DD.N`, released monthly. Occasionally a same-day `.1` respin exists
   alongside `.0` — order by name descending rather than assuming `.0`.
-- Foursquare uses its own `dt=YYYY-MM-DD` form (`VERSION AS OF 'dt=2025-02-06'`); check
-  `foursquare.places.refs`.
 - **Pin the tag for anything reproducible.** A pipeline reading `main` silently changes inputs when
   the monthly release lands, which shows up as an unexplained metric shift, not an error.
 
@@ -187,25 +181,23 @@ VERSION AS OF '2026-05-20.0' LIMIT 10;
 ## 7. Quirks & gotchas
 
 1. **Two Overture place taxonomies, and they disagree** — see §5. Pick one per query; don't mix.
-2. **Foursquare geometry column is `geom`, not `geometry`.** Overture uses `geometry`. Easy to typo
-   across a join between the two.
-3. **A meaningful fraction of places have a `NULL` category** in both systems. Always handle NULL.
-4. **Transportation attributes are linearly referenced**, not per-row scalars. `speed_limits`,
+2. **A meaningful fraction of places have a `NULL` category** in both systems. Always handle NULL.
+3. **Transportation attributes are linearly referenced**, not per-row scalars. `speed_limits`,
    `road_flags`, `access_restrictions` etc. are lists of structs with a `between:[start,end]`
    fraction along the segment. `EXPLODE()` them — and `EXPLODE` cannot be nested inside another
    expression (Spark).
-5. **Routing topology lives in `connectors`**: `segment.connectors[].connector_id` →
+4. **Routing topology lives in `connectors`**: `segment.connectors[].connector_id` →
    `transportation_connector.id`, with `at` giving position along the segment. For SF/Manhattan, the
    prebuilt `spatial_knowledge_graph` saves the work.
-6. **`geocodes.id` is `long`; GERS IDs elsewhere are `string`.** Don't cross those key spaces.
-7. **CRS is EPSG:4326 (degrees).** `ST_DWithin(a, b, 0.001)` ≈ 100m at the equator and shrinks with
+5. **`geocodes.id` is `long`; GERS IDs elsewhere are `string`.** Don't cross those key spaces.
+6. **CRS is EPSG:4326 (degrees).** `ST_DWithin(a, b, 0.001)` ≈ 100m at the equator and shrinks with
    latitude — transform or use spheroidal variants for true metric distance.
-8. **Copernicus DEM is a `raster` column** (`rast`) — `RS_*` functions, not vector `ST_*`.
-9. **NOAA columns are UPPERCASE** (`ISSUED`, `PHENOM`, …); match case exactly.
-10. **`divisions_division_area` has multiple parts per division** and includes territorial water —
+7. **Copernicus DEM is a `raster` column** (`rast`) — `RS_*` functions, not vector `ST_*`.
+8. **NOAA columns are UPPERCASE** (`ISSUED`, `PHENOM`, …); match case exactly.
+9. **`divisions_division_area` has multiple parts per division** and includes territorial water —
     filter `is_land` and/or dissolve before area math (§3). The single most common source of a
     plausible-but-wrong number in this catalog.
-11. **Filter cheaply on the `bbox` struct doubles** (`bbox.xmin` etc.) before any spatial predicate.
+10. **Filter cheaply on the `bbox` struct doubles** (`bbox.xmin` etc.) before any spatial predicate.
     Note the two forms: `xmin > west AND xmax < east` keeps features *inside* the window, while
     `xmin < east AND xmax > west` keeps features that merely *overlap* it (what you want when the
     feature is larger than the window, e.g. a county).
