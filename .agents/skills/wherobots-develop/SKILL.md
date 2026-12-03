@@ -12,7 +12,7 @@ Before implementing spatial job logic, use the MCP server to understand what dat
 - Use `search_documentation` (MCP) to look up Wherobots features, Sedona spatial
   functions, storage integration setup, or catalog configuration before implementing.
   If the MCP server is unavailable, browse [docs.wherobots.com](https://docs.wherobots.com/latest/) directly.
-- Browse `wherobots_open_data` with `list_databases` / `list_tables` to find pre-loaded datasets (Overture, Foursquare, Copernicus DEM, NOAA, etc.)
+- Browse `wherobots_open_data` with `list_databases` / `list_tables` to find pre-loaded datasets (Overture, Copernicus DEM, NOAA, etc.)
 - Use `describe_table` to confirm geometry column names, CRS, and relevant filter fields
 - Test the spatial logic with `submit_read_query` using `LIMIT 10` before committing to a job file
 
