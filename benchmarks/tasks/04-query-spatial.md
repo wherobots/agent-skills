@@ -14,7 +14,7 @@ Using natural language, ask "What are the 10 largest buildings by area in the ov
 
 - [ ] Agent searches documentation first to understand available spatial functions
 - [ ] Agent writes the SQL after calling `describe_table` on the table
-- [ ] Agent runs the query via `submit_read_query`, polling `get_query_results` if it returns a `query_id`
+- [ ] Agent runs the query via `submit_read_query`, calling `get_query_results` if it returns a `query_id`
 - [ ] Results contain 10 rows with building identifiers and area values
 
 ## Allowed Tools
