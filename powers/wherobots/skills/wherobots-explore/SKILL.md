@@ -13,7 +13,8 @@ The server does not enforce an order, but this sequence avoids wasted queries:
 2. **Browse catalog** (`list_catalogs` -> `list_databases` -> `list_tables` -> `describe_table`) -- discover schemas
 3. **Write the SQL** against the columns `describe_table` returned. There is no query-generation tool.
 4. **Run the query** (`submit_read_query`) -- returns rows if it finishes within about 20 seconds,
-   otherwise a `query_id`. Poll `get_query_results` with that ID instead of submitting again.
+   otherwise a `query_id`. Call `get_query_results` with that ID. Each call waits for the query, so
+   if it is still running call again right away instead of sleeping or submitting again.
 
 Skipping steps (e.g., querying before exploring the schema) will produce errors or poor results.
 
